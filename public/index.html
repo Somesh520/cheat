@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CloudStash - Your Files</title>
+    <!-- Add Google Fonts and Phosphor Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg-color: #f7f9fc;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.1);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+        }
+
+        .header {
+            background-color: white;
+            padding: 1.5rem 2rem;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 2rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .upload-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem 2rem;
+            border: 2px dashed var(--border-color);
+            border-radius: 12px;
+            background: #fafaf9;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-section:hover, .upload-section.drag-active {
+            border-color: var(--primary);
+            background: #f0fdf4;
+        }
+
+        .upload-section i {
+            font-size: 3rem;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+        }
+
+        .upload-section p {
+            margin: 0 0 1rem 0;
+            color: var(--text-muted);
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-outline:hover {
+            background-color: #f3f4f6;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .section-header h2 {
+            margin: 0;
+            font-size: 1.25rem;
+        }
+
+        .file-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .file-card {
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            overflow: hidden;
+            background: white;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .file-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .file-preview {
+            height: 160px;
+            background: #f3f4f6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-bottom: 1px solid var(--border-color);
+            overflow: hidden;
+        }
+
+        .file-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .file-preview i {
+            font-size: 3rem;
+            color: #9ca3af;
+        }
+
+        .file-info {
+            padding: 15px;
+        }
+
+        .file-name {
+            font-weight: 500;
+            font-size: 0.95rem;
+            margin: 0 0 5px 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .file-name a {
+            color: var(--text-main);
+            text-decoration: none;
+        }
+        
+        .file-name a:hover {
+            color: var(--primary);
+        }
+
+        .file-meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .alert {
+            padding: 10px 15px;
+            border-radius: 6px;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .alert.show {
+            display: block;
+        }
+
+        .alert-success {
+            background-color: #d1fae5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+
+        .alert-error {
+            background-color: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <i class="ph-fill ph-cloud-arrow-up" style="color: var(--primary); font-size: 2rem;"></i>
+        <h1>CloudStash</h1>
+    </header>
+
+    <div class="container">
+        <div class="card">
+            <div class="section-header">
+                <h2>Upload Files</h2>
+            </div>
+            <form id="uploadForm">
+                <div class="upload-section" id="dropZone">
+                    <i class="ph ph-upload-simple"></i>
+                    <p>Drag and drop your file here, or click to browse</p>
+                    <input type="file" id="fileInput" name="file" required>
+                    <button type="button" class="btn" onclick="document.getElementById('fileInput').click()">
+                        <i class="ph ph-folder-open"></i> Browse Files
+                    </button>
+                </div>
+                <div id="selectedFileInfo" style="display: none; margin-top: 1rem; align-items: center; gap: 10px; padding: 10px; background: #f3f4f6; border-radius: 6px;">
+                    <i class="ph ph-file"></i>
+                    <span id="previewName" style="flex: 1; font-size: 0.9rem;">No file selected</span>
+                    <button type="submit" id="uploadBtn" class="btn">
+                        <i class="ph ph-cloud-arrow-up"></i> Upload Now
+                    </button>
+                    <button type="button" class="btn btn-outline" id="clearBtn" style="padding: 10px;">
+                        <i class="ph ph-x"></i>
+                    </button>
+                </div>
+            </form>
+            <div id="uploadMessage" class="alert"></div>
+        </div>
+
+        <div class="card">
+            <div class="section-header">
+                <h2>Your Files</h2>
+                <button class="btn btn-outline" onclick="loadFiles()">
+                    <i class="ph ph-arrows-clockwise"></i> Refresh
+                </button>
+            </div>
+            
+            <div id="fileContainer" class="file-grid">
+                <div style="grid-column: 1/-1; text-align: center; padding: 2rem; color: var(--text-muted);">
+                    <i class="ph ph-spinner ph-spin" style="font-size: 2rem; margin-bottom: 10px;"></i>
+                    <p>Loading your files...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:3000";
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const selectedFileInfo = document.getElementById('selectedFileInfo');
+        const previewName = document.getElementById('previewName');
+        const clearBtn = document.getElementById('clearBtn');
+
+        // Drag and drop handlers
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, highlight, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, unhighlight, false);
+        });
+
+        function highlight(e) {
+            dropZone.classList.add('drag-active');
+        }
+
+        function unhighlight(e) {
+            dropZone.classList.remove('drag-active');
+        }
+
+        dropZone.addEventListener('drop', handleDrop, false);
+
+        function handleDrop(e) {
+            let dt = e.dataTransfer;
+            let files = dt.files;
+            if(files.length) {
+                fileInput.files = files;
+                updateFilePreview();
+            }
+        }
+
+        // File selection handler
+        fileInput.addEventListener('change', updateFilePreview);
+
+        function updateFilePreview() {
+            if(fileInput.files.length > 0) {
+                dropZone.style.display = 'none';
+                selectedFileInfo.style.display = 'flex';
+                previewName.textContent = fileInput.files[0].name;
+            }
+        }
+
+        clearBtn.addEventListener('click', () => {
+            fileInput.value = '';
+            dropZone.style.display = 'flex';
+            selectedFileInfo.style.display = 'none';
+        });
+
+        // Handle file upload
+        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const messageEl = document.getElementById('uploadMessage');
+            const submitBtn = document.getElementById('uploadBtn');
+
+            if (!fileInput.files[0]) return;
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            messageEl.textContent = "Uploading to CloudStash...";
+            messageEl.className = "alert show";
+            messageEl.style.backgroundColor = "#e0e7ff";
+            messageEl.style.color = "#4338ca";
+            messageEl.style.borderColor = "#c7d2fe";
+            
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="ph ph-spinner ph-spin"></i> Uploading...';
+
+            try {
+                const response = await fetch(`${API_URL}/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showMessage("File uploaded successfully!", "alert-success");
+                    clearBtn.click(); // Reset form
+                    loadFiles(); // Refresh the list
+                } else {
+                    showMessage(data.error || "Upload failed", "alert-error");
+                }
+            } catch (err) {
+                showMessage("Connection error: " + err.message, "alert-error");
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="ph ph-cloud-arrow-up"></i> Upload Now';
+            }
+        });
+
+        function showMessage(msg, className) {
+            const el = document.getElementById('uploadMessage');
+            el.textContent = msg;
+            el.className = `alert show ${className}`;
+            setTimeout(() => {
+                el.className = 'alert';
+            }, 5000);
+        }
+
+        // Load files from server
+        async function loadFiles() {
+            const container = document.getElementById('fileContainer');
+            
+            try {
+                const response = await fetch(`${API_URL}/files`);
+                const data = await response.json();
+                
+                if (data.files && data.files.length > 0) {
+                    container.innerHTML = data.files.map(file => `
+                        <div class="file-card">
+                            <div class="file-preview">
+                                ${isImage(file.url) 
+                                    ? `<img src="${file.url}" alt="${file.filename}" loading="lazy">` 
+                                    : getFileIcon(file.filename)
+                                }
+                            </div>
+                            <div class="file-info">
+                                <h3 class="file-name" title="${file.filename}">
+                                    <a href="${file.url}" target="_blank">${file.filename}</a>
+                                </h3>
+                                <div class="file-meta">
+                                    <span>${formatDate(file.uploadedAt)}</span>
+                                    <div style="display: flex; gap: 8px;">
+                                        <a href="${file.url}" target="_blank" style="color: var(--primary);" title="Open">
+                                            <i class="ph ph-arrow-square-out"></i>
+                                        </a>
+                                        <a href="${file.url.replace('/upload/', '/upload/fl_attachment/')}" style="color: var(--primary);" title="Download">
+                                            <i class="ph ph-download-simple"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    container.innerHTML = `
+                    <div style="grid-column: 1/-1; text-align: center; padding: 3rem; background: #f9fafb; border-radius: 8px;">
+                        <i class="ph ph-folder-dashed" style="font-size: 3rem; color: #9ca3af; margin-bottom: 10px;"></i>
+                        <p style="color: #6b7280; margin:0;">No files have been uploaded yet.</p>
+                    </div>`;
+                }
+            } catch (err) {
+                container.innerHTML = `<div class="alert show alert-error" style="grid-column: 1/-1;">Error loading files: ${err.message}</div>`;
+            }
+        }
+
+        function isImage(url) {
+            return url.match(/\.(jpeg|jpg|gif|png|webp|svg)$/i) != null;
+        }
+
+        function getFileIcon(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            if (['pdf'].includes(ext)) return '<i class="ph ph-file-pdf" style="color: #ef4444;"></i>';
+            if (['doc', 'docx', 'txt'].includes(ext)) return '<i class="ph ph-file-text" style="color: #3b82f6;"></i>';
+            if (['zip', 'tar', 'gz', 'rar'].includes(ext)) return '<i class="ph ph-file-archive" style="color: #eab308;"></i>';
+            if (['mp4', 'mov', 'avi', 'mkv'].includes(ext)) return '<i class="ph ph-file-video" style="color: #8b5cf6;"></i>';
+            if (['mp3', 'wav', 'ogg'].includes(ext)) return '<i class="ph ph-file-audio" style="color: #10b981;"></i>';
+            return '<i class="ph ph-file"></i>';
+        }
+
+        function formatDate(dateStr) {
+            const d = new Date(dateStr);
+            return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        }
+
+        // Load files when page opens
+        loadFiles();
+    </script>
+</body>
+</html>
